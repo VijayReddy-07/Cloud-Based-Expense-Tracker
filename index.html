@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Expense Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  font-family:Segoe UI, sans-serif;
+  background:#f4f6fb;
+  display:flex;
+  justify-content:center;
+  padding:40px;
+}
+.container{width:500px}
+.card{
+  background:white;
+  padding:20px;
+  border-radius:10px;
+  box-shadow:0 4px 12px rgba(0,0,0,.1);
+  margin-bottom:20px
+}
+h2,h3{text-align:center;margin-bottom:15px}
+input,button{
+  width:100%;
+  padding:10px;
+  margin-top:10px;
+  border-radius:6px;
+  border:1px solid #d1d5db
+}
+button{
+  background:#2563eb;
+  color:white;
+  border:none;
+  cursor:pointer
+}
+button:hover{background:#1e40af}
+.delete-btn{background:#dc2626}
+.delete-btn:hover{background:#991b1b}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px
+}
+th,td{
+  padding:8px;
+  border-bottom:1px solid #e5e7eb;
+  text-align:center
+}
+th{background:#f1f5f9}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- ADD EXPENSE -->
+  <div class="card">
+    <h2>💰 Expense Tracker</h2>
+
+    <input id="amount" type="number" placeholder="Amount">
+    <input id="category" type="text" placeholder="Category">
+    <input id="date" type="date">
+
+    <button onclick="addExpense()">Add Expense</button>
+  </div>
+
+  <!-- DELETE EXPENSE -->
+  <div class="card">
+    <h3>Delete Expense</h3>
+    <input id="deleteId" placeholder="Expense ID">
+    <button class="delete-btn" onclick="deleteExpense()">Delete Expense</button>
+  </div>
+
+  <!-- ALL EXPENSES -->
+  <div class="card">
+    <h3>All Expenses</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody id="expenseList"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const API_BASE="https://fg2ziq3us7.execute-api.us-east-1.amazonaws.com/prod";
+
+// ADD EXPENSE (silent)
+async function addExpense(){
+  const amount=amountInput.value;
+  const category=categoryInput.value;
+  const date=dateInput.value;
+
+  if(!amount || !category || !date) return;
+
+  await fetch(`${API_BASE}/expense`,{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify({
+      amount:Number(amount),
+      category,
+      date
+    })
+  });
+
+  amountInput.value="";
+  categoryInput.value="";
+  dateInput.value="";
+
+  loadExpenses();
+}
+
+// LOAD EXPENSES
+async function loadExpenses(){
+  const res=await fetch(`${API_BASE}/expenses`);
+  const data=await res.json();
+
+  expenseList.innerHTML="";
+  data.items.forEach(e=>{
+    expenseList.innerHTML+=`
+      <tr>
+        <td>${e.expense_id}</td>
+        <td>${e.date}</td>
+        <td>${e.category}</td>
+        <td>₹${e.amount}</td>
+      </tr>
+    `;
+  });
+}
+
+// DELETE EXPENSE (silent)
+async function deleteExpense(){
+  const id=deleteId.value;
+  if(!id) return;
+
+  await fetch(`${API_BASE}/expense/${id}`,{
+    method:"DELETE"
+  });
+
+  deleteId.value="";
+  loadExpenses();
+}
+
+// DOM refs
+const amountInput=document.getElementById("amount");
+const categoryInput=document.getElementById("category");
+const dateInput=document.getElementById("date");
+const deleteId=document.getElementById("deleteId");
+const expenseList=document.getElementById("expenseList");
+
+loadExpenses();
+</script>
+
+</body>
+</html>
